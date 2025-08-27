@@ -23,56 +23,23 @@
 
         # Development shell with Meson build tools
         devShells.default = pkgs.mkShell {
+          name = "cpp-meson-dev-shell";
+
           buildInputs = with pkgs; [
             meson
             ninja
             gcc
-            pkg-config
+            git
           ];
 
           shellHook = ''
             echo "C++ development environment with Meson ready!"
-            echo "Available commands:"
-            echo "  cd src && meson setup builddir    - Configure the build"
-            echo "  cd src && meson compile -C builddir - Build the project"
-            echo "  cd src && ./builddir/hello-world  - Run the executable"
           '';
         };
 
         # Build the hello-world package
-        packages.default = pkgs.stdenv.mkDerivation {
-          pname = "hello-world";
-          version = "1.0.0";
-          src = ./.;
-
-          nativeBuildInputs = with pkgs; [
-            meson
-            ninja
-            gcc
-          ];
-
-          configurePhase = ''
-            runHook preConfigure
-            cd src
-            meson setup build --prefix=$out
-            runHook postConfigure
-          '';
-
-          buildPhase = ''
-            runHook preBuild
-            meson compile -C build
-            runHook postBuild
-          '';
-
-          installPhase = ''
-            runHook preInstall
-            meson install -C build
-            runHook postInstall
-          '';
-        };
-
-        # Named output for nix run .#hello
-        packages.hello = self'.packages.default;
+        packages.hello = import ./src { inherit pkgs; };
+        packages.default = self'.packages.hello;
       };
       flake = {
         # The usual flake attributes can be defined here, including system-
